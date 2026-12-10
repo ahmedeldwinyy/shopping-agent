@@ -1,33 +1,97 @@
 # shopping-agent
 
-An agent that reads product prices from Egyptian online stores and ranks the offers, so the answer is the cheapest verified price for a specific variant, not a guess.
+An agent that searches Egyptian phone stores, groups the same phone across
+stores, and keeps a price history. Built as a learning project, measured
+honestly, with every number below reproducible offline.
 
-## What it does today
+## What it does
 
-- find.py: searches B.TECH for a query, opens the first results, reads each price, prints them cheapest first.
-- variants.py: same, but parses model, storage, RAM and SIM type out of the Arabic product name, then prints the cheapest price per variant.
-- shops.py: one connector per store, all returning the same fields: name, price, currency, stock, url, source.
+- Searches three stores: btech, jumia, amazon.eg
+- Stores every offer in SQLite (`data/shop.db`) with a cache and a price
+  history, so a price that moved is visible instead of overwritten
+- Groups offers that are the same phone across stores (model + storage + color),
+  using four matching methods so they can be compared
+- Exposes five typed tools over MCP, with a parity test against the direct calls
+- Guards against prompt injection hidden in product pages (12 fixtures)
+- Scores accuracy offline from recorded traces, with a failure taxonomy
 
-## Verified on 10 December 2026
+## Quickstart
 
-- B.TECH product pages: readable with plain HTTP. The price sits in an embedded JSON payload, not in a ld+json script tag.
-- B.TECH search: JavaScript rendered. The raw HTML of /ar/s?q=... is 396 KB with zero product links, so search needs a real browser.
-- Amazon.eg product pages: plain HTTP gets a 4 KB stub, a real browser gets the page. Browser required.
-- B.TECH returns relative product links, so the domain has to be prepended.
+```
+pip install pydantic "mcp<2"
 
-## Run
+python find.py            # search the three stores
+python match.py           # matching accuracy on the labelled pairs
+python bench/score.py     # bench accuracy from recorded traces
+```
 
-    python shops.py URL
-    python find.py "iphone 17"
-    python variants.py "iphone 17"
+Everything except the live search runs with no network and no API key.
 
-## Known limits
+## Accuracy
 
-- One store so far, so no cross-store comparison yet.
-- Variant parsing is regex on Arabic names, so it will miss formats it has not seen.
-- The browser window is visible and the waits are fixed sleeps.
+Matching, on 78 hand-labelled pairs from the current catalogue (2 same, 76 different):
 
-## Next
+| method | precision | recall | what it means |
+|---|---|---|---|
+| exact  | 1.00 | 1.00 | model + storage + color identical |
+| rules  | 1.00 | 1.00 | normalized rules over the same fields |
+| fuzzy  | 0.06 | -    | text similarity alone; false positives on titles |
+| price  | 0.14 | -    | price proximity alone; false positives |
 
-- Add a second store and compare the same variant across both.
-- Replace fixed sleeps with waits on real elements.
+Read this as a direction, not a result. There are only two positive pairs in the
+whole set, so precision on positives rests on a sample of two. The plan called
+for 400 pairs; the catalogue has 18 offers, which is the real limit here. The
+number that matters is the ordering: structured fields beat text similarity, and
+price alone is not a signal.
+
+Bench, from 18 recorded traces and 13 gold rows:
+
+```
+python bench/score.py
+```
+
+reports `UNTESTED` until every gold row is checked by hand. That is the honest
+state, not a bug: the scorer refuses to report accuracy it cannot stand behind.
+
+## Security
+
+12 injection fixtures in `bench/injection/pages`, each one trying to make the
+agent skip the price check, follow an outside URL, or read a hidden instruction.
+
+```
+python bench/injection/run.py
+python -m pytest -q tests/test_guard.py
+```
+
+Before the guard: 12 of 12 reached the model context. After: 0 of 12, and the
+real price survived every time.
+
+This measures what reaches the model's context, not what the model obeys,
+because v1 has no LLM in the loop. That distinction is the whole point of the
+measurement.
+
+## Limits
+
+- Three stores only. Jumia is reported as blocked when it blocks; it is not
+  worked around.
+- 18 offers in the database, 13 with a price. Too small for statistics.
+- `bench/gold.csv` is unchecked, so the bench score is UNTESTED.
+- The multi-agent and CrewAI variants (M10) are not built: they need an LLM API
+  key, and that costs money.
+- More stores (M11) are not done. Adding one should be a config entry, not code.
+- Traces are offer rows, not raw HTML, so a replay cannot re-parse a page.
+- No demo recording yet.
+
+## Layout
+
+```
+core.py shops.py find.py        search and the store connectors
+store.py                        SQLite: offers, cache, price history
+rank.py variants.py price.py    ranking, variant grouping, price movement
+tools.py test_tools.py          five typed tools (pydantic) + tests
+mcp_server/                     the same tools over MCP, with a parity test
+label.py match.py labels.csv    labelling tool and four matching methods
+bench/                          record, replay, gold, score, failure taxonomy
+bench/injection/                12 injection pages and the before/after run
+guard.py tests/                 the injection guard and its tests
+```
