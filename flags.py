@@ -1,3 +1,13 @@
+def label(key):
+    model, storage, ram, sim = key
+    return " ".join(x for x in [
+        model or "unknown",
+        (storage or "?") + "GB",
+        "ram " + (ram or "?"),
+        sim or "?",
+    ])
+
+
 def flags(offer, cluster_prices):
     out = []
     if not offer:

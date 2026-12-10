@@ -1,2 +1,8 @@
-.venv
+.venv/
+venv/
+__pycache__/
+*.pyc
 .env
+*.html
+urls.txt
+.DS_Store

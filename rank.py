@@ -1,6 +1,6 @@
 import sys
 from core import collect
-from flags import flags
+from flags import flags, label
 
 
 def cluster(offers):
@@ -9,16 +9,6 @@ def cluster(offers):
         key = (o.get("model"), o.get("storage"), o.get("ram"), o.get("sim"))
         groups.setdefault(key, []).append(o)
     return groups
-
-
-def label(key):
-    model, storage, ram, sim = key
-    return " ".join(x for x in [
-        model or "unknown",
-        (storage or "?") + "GB",
-        "ram " + (ram or "?"),
-        sim or "?",
-    ])
 
 
 def rank(groups):
@@ -38,7 +28,7 @@ def rank(groups):
     return rows
 
 
-def main(query):
+def main(query, out=None):
     offers = collect(query)
     rows = rank(cluster(offers))
     print("query:", query)
@@ -57,8 +47,16 @@ def main(query):
             print("    listings:", r["count"], "| unpriced:", len(r["unpriced"]))
     if not rows:
         print("nothing came back. every store failed, which is a result too.")
+    if out:
+        from render import as_markdown, as_csv
+        text = as_csv(rows) if out.endswith(".csv") else as_markdown(rows)
+        open(out, "w").write(text)
+        print("")
+        print("written:", out)
     return rows
 
 
 if "pytest" not in sys.argv[0] and len(sys.argv) > 1:
-    main(sys.argv[1])
+    args = sys.argv[1:]
+    out = args[args.index("--out") + 1] if "--out" in args else None
+    main(args[0], out)
