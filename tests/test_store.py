@@ -1,0 +1,54 @@
+from datetime import datetime
+import store
+
+
+def offer(url, price, model="apple iphone 17", storage="256"):
+    return {"url": url, "source": "btech", "model": model, "storage": storage,
+            "ram": "8", "sim": "dual", "color": None, "price": price,
+            "currency": "EGP", "stock": "InStock", "error": None}
+
+
+def test_same_url_same_day_is_one_row(tmp_path):
+    db = str(tmp_path / "t.db")
+    day1 = datetime(2026, 12, 10, 9, 0, 0)
+    store.save([offer("u1", "80000")], path=db, when=day1)
+    store.save([offer("u1", "79000")], path=db, when=day1)
+    con = store.connect(db)
+    rows = con.execute("select count(*) from offers").fetchone()[0]
+    price = con.execute("select price from offers").fetchone()[0]
+    con.close()
+    assert rows == 1
+    assert price == 79000
+
+
+def test_new_day_keeps_a_second_row(tmp_path):
+    db = str(tmp_path / "t.db")
+    store.save([offer("u1", "80000")], path=db, when=datetime(2026, 12, 10, 9, 0, 0))
+    store.save([offer("u1", "76000")], path=db, when=datetime(2026, 12, 11, 9, 0, 0))
+    con = store.connect(db)
+    rows = con.execute("select count(*) from offers").fetchone()[0]
+    con.close()
+    assert rows == 2
+
+
+def test_history_returns_each_day_cheapest(tmp_path):
+    db = str(tmp_path / "t.db")
+    store.save([offer("u1", "80000"), offer("u2", "78000")], path=db,
+               when=datetime(2026, 12, 10, 9, 0, 0))
+    store.save([offer("u1", "70000")], path=db, when=datetime(2026, 12, 11, 9, 0, 0))
+    rows = store.history("apple iphone 17", "256", path=db)
+    assert len(rows) == 2
+    assert rows[0][2] == 78000
+    assert rows[1][2] == 70000
+
+
+def test_unpriced_offer_is_stored_not_dropped(tmp_path):
+    db = str(tmp_path / "t.db")
+    bad = offer("u3", None)
+    bad["error"] = "blocked: cloudflare"
+    store.save([bad], path=db, when=datetime(2026, 12, 10, 9, 0, 0))
+    con = store.connect(db)
+    row = con.execute("select price, error from offers").fetchone()
+    con.close()
+    assert row[0] is None
+    assert row[1] == "blocked: cloudflare"

@@ -1,5 +1,6 @@
 import sys
 from core import collect
+import store
 from flags import flags, label, conflict
 
 
@@ -42,9 +43,11 @@ def main(query, out=None):
     for o in broken:
         by_store.setdefault(o.get("source") or "unknown", []).append(
             o.get("error") or "no data")
+    saved = store.save(offers)
     rows = rank(cluster(usable))
     print("query:", query)
-    print("fetched:", len(offers), "| priced:", len([o for o in offers if o.get("price")]))
+    print("fetched:", len(offers), "| priced:", len([o for o in offers if o.get("price")]),
+          "| saved:", saved)
     print("")
     for i, r in enumerate(rows, 1):
         b = r["best"]
@@ -62,15 +65,15 @@ def main(query, out=None):
     if by_store:
         print("")
         print("not usable:", len(broken))
-        for store, errs in by_store.items():
-            print("   ", store, len(errs), "->", errs[0])
+        for src, errs in by_store.items():
+            print("   ", src, len(errs), "->", errs[0])
     if out:
         from render import as_markdown, as_csv
         text = as_csv(rows) if out.endswith(".csv") else as_markdown(rows)
         if by_store and not out.endswith(".csv"):
             text = text + "\nNot usable:\n"
-            for store, errs in by_store.items():
-                text = text + "- " + store + ": " + str(len(errs)) + " (" + errs[0] + ")\n"
+            for src, errs in by_store.items():
+                text = text + "- " + src + ": " + str(len(errs)) + " (" + errs[0] + ")\n"
         open(out, "w").write(text)
         print("")
         print("written:", out)
