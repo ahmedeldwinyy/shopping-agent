@@ -52,3 +52,31 @@ def test_unpriced_offer_is_stored_not_dropped(tmp_path):
     con.close()
     assert row[0] is None
     assert row[1] == "blocked: cloudflare"
+
+
+def test_cached_returns_recent_query(tmp_path):
+    db = str(tmp_path / "t.db")
+    store.save([offer("u1", "80000")], path=db, query="iphone 17",
+               when=datetime(2026, 12, 10, 9, 0, 0))
+    rows = store.cached("iphone 17", path=db, hours=6,
+                        now=datetime(2026, 12, 10, 11, 0, 0))
+    assert len(rows) == 1
+    assert rows[0]["price"] == 80000
+
+
+def test_cached_is_empty_when_old(tmp_path):
+    db = str(tmp_path / "t.db")
+    store.save([offer("u1", "80000")], path=db, query="iphone 17",
+               when=datetime(2026, 12, 10, 9, 0, 0))
+    rows = store.cached("iphone 17", path=db, hours=6,
+                        now=datetime(2026, 12, 10, 20, 0, 0))
+    assert rows == []
+
+
+def test_cached_ignores_other_queries(tmp_path):
+    db = str(tmp_path / "t.db")
+    store.save([offer("u1", "80000")], path=db, query="iphone 17",
+               when=datetime(2026, 12, 10, 9, 0, 0))
+    rows = store.cached("samsung a55", path=db, hours=6,
+                        now=datetime(2026, 12, 10, 10, 0, 0))
+    assert rows == []

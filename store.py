@@ -1,5 +1,5 @@
 import os, sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 
 DB = "data/shop.db"
 
@@ -21,6 +21,13 @@ create table if not exists offers (
   primary key (url, seen_day)
 );
 create index if not exists offers_model on offers(model, storage);
+create table if not exists searches (
+  query text not null,
+  seen_day text not null,
+  url text not null,
+  fetched_at text not null,
+  primary key (query, seen_day, url)
+);
 """
 
 
@@ -33,7 +40,7 @@ def connect(path=DB):
     return con
 
 
-def save(offers, path=DB, when=None):
+def save(offers, path=DB, when=None, query=None):
     now = when or datetime.now()
     stamp = now.isoformat(timespec="seconds")
     day = stamp[:10]
@@ -54,10 +61,32 @@ def save(offers, path=DB, when=None):
             (o.get("url"), day, o.get("source"), o.get("model"), o.get("storage"),
              o.get("ram"), o.get("sim"), o.get("color"), price, o.get("currency"),
              o.get("stock"), o.get("error"), stamp))
+        if query:
+            con.execute(
+                "insert or replace into searches (query, seen_day, url, fetched_at) "
+                "values (?,?,?,?)", (query, day, o.get("url"), stamp))
         saved += 1
     con.commit()
     con.close()
     return saved
+
+
+def cached(query, path=DB, hours=6, now=None):
+    now = now or datetime.now()
+    cutoff = (now - timedelta(hours=hours)).isoformat(timespec="seconds")
+    con = connect(path)
+    rows = con.execute(
+        "select o.url, o.store, o.model, o.storage, o.ram, o.sim, o.color, o.price,"
+        " o.currency, o.stock, o.error from searches s join offers o"
+        " on o.url = s.url and o.seen_day = s.seen_day"
+        " where s.query = ? and s.fetched_at >= ?", (query, cutoff)).fetchall()
+    con.close()
+    out = []
+    for r in rows:
+        out.append({"url": r[0], "source": r[1], "model": r[2], "storage": r[3],
+                    "ram": r[4], "sim": r[5], "color": r[6], "price": r[7],
+                    "currency": r[8], "stock": r[9], "error": r[10], "name": None})
+    return out
 
 
 def history(model, storage=None, path=DB):

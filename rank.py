@@ -32,8 +32,14 @@ def rank(groups):
     return rows
 
 
-def main(query, out=None):
-    offers = collect(query)
+def main(query, out=None, use_cache=False):
+    offers = None
+    if use_cache:
+        offers = store.cached(query)
+        if offers:
+            print("from cache:", len(offers), "offers")
+    if not offers:
+        offers = collect(query)
     tokens = [w for w in query.lower().split() if len(w) > 2]
     usable = [o for o in offers if o.get("model") or o.get("price")]
     if tokens:
@@ -43,7 +49,7 @@ def main(query, out=None):
     for o in broken:
         by_store.setdefault(o.get("source") or "unknown", []).append(
             o.get("error") or "no data")
-    saved = store.save(offers)
+    saved = store.save(offers, query=query)
     rows = rank(cluster(usable))
     print("query:", query)
     print("fetched:", len(offers), "| priced:", len([o for o in offers if o.get("price")]),
@@ -83,4 +89,4 @@ def main(query, out=None):
 if "pytest" not in sys.argv[0] and len(sys.argv) > 1:
     args = sys.argv[1:]
     out = args[args.index("--out") + 1] if "--out" in args else None
-    main(args[0], out)
+    main(args[0], out, "--cached" in args)
