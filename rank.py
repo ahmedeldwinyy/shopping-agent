@@ -1,0 +1,64 @@
+import sys
+from core import collect
+from flags import flags
+
+
+def cluster(offers):
+    groups = {}
+    for o in offers:
+        key = (o.get("model"), o.get("storage"), o.get("ram"), o.get("sim"))
+        groups.setdefault(key, []).append(o)
+    return groups
+
+
+def label(key):
+    model, storage, ram, sim = key
+    return " ".join(x for x in [
+        model or "unknown",
+        (storage or "?") + "GB",
+        "ram " + (ram or "?"),
+        sim or "?",
+    ])
+
+
+def rank(groups):
+    rows = []
+    for key, offers in groups.items():
+        priced = [o for o in offers if o.get("price")]
+        prices = [float(o["price"]) for o in priced]
+        best = min(priced, key=lambda o: float(o["price"])) if priced else None
+        rows.append({
+            "key": key,
+            "best": best,
+            "count": len(offers),
+            "unpriced": [o for o in offers if not o.get("price")],
+            "flags": flags(best, prices),
+        })
+    rows.sort(key=lambda r: float(r["best"]["price"]) if r["best"] else 9e12)
+    return rows
+
+
+def main(query):
+    offers = collect(query)
+    rows = rank(cluster(offers))
+    print("query:", query)
+    print("fetched:", len(offers), "| priced:", len([o for o in offers if o.get("price")]))
+    print("")
+    for i, r in enumerate(rows, 1):
+        b = r["best"]
+        marks = ",".join(r["flags"]) or "none"
+        if b:
+            print(str(i) + ".", int(float(b["price"])), b.get("currency") or "EGP",
+                  "|", label(r["key"]), "| flags:", marks)
+            print("   ", b["url"])
+        else:
+            print(str(i) + ".", "no price", "|", label(r["key"]), "| flags:", marks)
+        if r["count"] > 1:
+            print("    listings:", r["count"], "| unpriced:", len(r["unpriced"]))
+    if not rows:
+        print("nothing came back. every store failed, which is a result too.")
+    return rows
+
+
+if "pytest" not in sys.argv[0] and len(sys.argv) > 1:
+    main(sys.argv[1])
