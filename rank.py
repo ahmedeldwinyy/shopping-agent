@@ -62,6 +62,9 @@ def main(query, out=None, use_cache=False):
             print(str(i) + ".", int(float(b["price"])), b.get("currency") or "EGP",
                   "|", label(r["key"]), "|", b.get("source") or "?", "| flags:", marks)
             print("   ", b["url"])
+            moved = store.movement(b["url"])
+            if moved:
+                print("    moved:", moved[0], "->", moved[1], "over", moved[2], "checks")
         else:
             print(str(i) + ".", "no price", "|", label(r["key"]), "| flags:", marks)
         if r["count"] > 1:

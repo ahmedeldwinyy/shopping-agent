@@ -80,3 +80,24 @@ def test_cached_ignores_other_queries(tmp_path):
     rows = store.cached("samsung a55", path=db, hours=6,
                         now=datetime(2026, 12, 10, 10, 0, 0))
     assert rows == []
+
+
+def test_movement_is_none_with_one_point(tmp_path):
+    db = str(tmp_path / "t.db")
+    store.save([offer("u1", "80000")], path=db, when=datetime(2026, 12, 10, 9, 0, 0))
+    assert store.movement("u1", path=db) is None
+
+
+def test_movement_reports_first_and_last(tmp_path):
+    db = str(tmp_path / "t.db")
+    store.save([offer("u1", "80000")], path=db, when=datetime(2026, 12, 10, 9, 0, 0))
+    store.save([offer("u1", "75000")], path=db, when=datetime(2026, 12, 10, 12, 0, 0))
+    moved = store.movement("u1", path=db)
+    assert moved == (80000, 75000, 2)
+
+
+def test_movement_is_none_when_price_did_not_change(tmp_path):
+    db = str(tmp_path / "t.db")
+    store.save([offer("u1", "80000")], path=db, when=datetime(2026, 12, 10, 9, 0, 0))
+    store.save([offer("u1", "80000")], path=db, when=datetime(2026, 12, 10, 12, 0, 0))
+    assert store.movement("u1", path=db) is None
