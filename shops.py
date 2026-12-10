@@ -53,6 +53,3 @@ def fetch(url):
     raise SystemExit("no connector for this store: " + url)
 
 
-if True:
-    for u in sys.argv[1:]:
-        print(fetch(u))
