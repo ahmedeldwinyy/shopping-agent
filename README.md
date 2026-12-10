@@ -20,7 +20,7 @@ honestly, with every number below reproducible offline.
 ```
 pip install pydantic "mcp<2"
 
-python find.py            # search the three stores
+python find.py "iphone 17 pro"            # search the three stores
 python match.py           # matching accuracy on the labelled pairs
 python bench/score.py     # bench accuracy from recorded traces
 ```
