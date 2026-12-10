@@ -40,4 +40,4 @@ for u in urls:
 rows.sort(key=lambda r: float(r["price"]))
 print("cheapest first for:", query)
 for r in rows:
-    print(r["price"].rjust(9), r["currency"], r["source"].ljust(8), r["name"][:50])
+    print(r["price"].rjust(9), r["currency"], r["source"].ljust(8), r["name"][:90])
