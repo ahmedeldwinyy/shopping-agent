@@ -1,6 +1,10 @@
 | # | price | variant | store | flags | link |
 |---|---|---|---|---|---|
-| 1 | 72164 | apple iphone 17 256GB | btech | match? | https://btech.com/ar/p/045d9b00-476d-4063-8207-c9ad7d7a4781?offering_id=a74c1967-b3dd-44eb-92f9-5fd7f3a798d8 |
-| 2 | 73748 | apple iphone 17 512GB | btech | ok | https://btech.com/ar/p/f39e5b80-ebf2-4e27-aaf7-2a1cc008ae53?offering_id=e79648fa-104f-4d31-bdba-fbeb2d7312d0 |
-| 3 | 96939 | apple iphone 17 pro max 256GB | btech | ok | https://btech.com/ar/p/apple-iphone-17-pro-max-256gb-12gb-ram-5g-orange?offering_id=ed99d328-87c5-4b6d-96e5-a43bfd2c0fc6 |
-| 4 | 97900 | apple iphone 17 pro 256GB | amazon | ok | https://www.amazon.eg/dp/B0FQFL2G9X |
+| 1 | 75327 | apple iphone 17 256GB | amazon | ok | https://www.amazon.eg/dp/B0FQFNT8WR |
+| 2 | 91729 | apple iphone 17 pro 256GB | btech | ok | https://btech.com/ar/p/apple-iphone-17-pro-256gb-12gb-ram-5g-cosmic-orange?offering_id=1490c2b2-6360-436b-8881-31a636d140c8 |
+| 3 | 95805 | apple iphone 17 pro max 256GB | jumia | stock? | https://www.jumia.com.eg/ar/apple-iphone-17-pro-max-12gb256gb-deep-blue-134150969.html |
+| 4 | 115550 | apple iphone 17 pro max 512GB | btech | ok | https://btech.com/ar/p/apple-iphone-17-pro-max-512gb-12gb-ram-5g-orange?offering_id=ef4b4247-443e-4e91-a001-e2894182a85c |
+| 5 | 122999 | apple iphone 17 pro 512GB | btech | ok | https://btech.com/ar/p/apple-iphone-17-pro-512gb-12gb-ram-5g-deep-blue?offering_id=fe4abddf-d995-42d5-8c0c-866fb68f7285 |
+
+Not usable:
+- jumia: 5 (blocked: التحقق من الأمان)

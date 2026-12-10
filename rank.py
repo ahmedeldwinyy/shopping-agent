@@ -33,7 +33,16 @@ def rank(groups):
 
 def main(query, out=None):
     offers = collect(query)
-    rows = rank(cluster(offers))
+    tokens = [w for w in query.lower().split() if len(w) > 2]
+    usable = [o for o in offers if o.get("model") or o.get("price")]
+    if tokens:
+        usable = [o for o in usable if any(t in (o.get("model") or "") for t in tokens)]
+    broken = [o for o in offers if o not in usable]
+    by_store = {}
+    for o in broken:
+        by_store.setdefault(o.get("source") or "unknown", []).append(
+            o.get("error") or "no data")
+    rows = rank(cluster(usable))
     print("query:", query)
     print("fetched:", len(offers), "| priced:", len([o for o in offers if o.get("price")]))
     print("")
@@ -50,9 +59,18 @@ def main(query, out=None):
             print("    listings:", r["count"], "| unpriced:", len(r["unpriced"]))
     if not rows:
         print("nothing came back. every store failed, which is a result too.")
+    if by_store:
+        print("")
+        print("not usable:", len(broken))
+        for store, errs in by_store.items():
+            print("   ", store, len(errs), "->", errs[0])
     if out:
         from render import as_markdown, as_csv
         text = as_csv(rows) if out.endswith(".csv") else as_markdown(rows)
+        if by_store and not out.endswith(".csv"):
+            text = text + "\nNot usable:\n"
+            for store, errs in by_store.items():
+                text = text + "- " + store + ": " + str(len(errs)) + " (" + errs[0] + ")\n"
         open(out, "w").write(text)
         print("")
         print("written:", out)
