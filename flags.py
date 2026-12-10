@@ -1,11 +1,6 @@
 def label(key):
-    model, storage, ram, sim = key
-    return " ".join(x for x in [
-        model or "unknown",
-        (storage or "?") + "GB",
-        "ram " + (ram or "?"),
-        sim or "?",
-    ])
+    model, storage = key
+    return (model or "unknown") + " " + (storage or "?") + "GB"
 
 
 def flags(offer, cluster_prices):
@@ -15,8 +10,6 @@ def flags(offer, cluster_prices):
     price = offer.get("price")
     if not price:
         out.append("price?")
-    if not offer.get("storage") or not offer.get("ram") or offer.get("sim") == "?":
-        out.append("match?")
     stock = offer.get("stock")
     if not stock or "InStock" not in stock:
         out.append("stock?")
@@ -25,3 +18,9 @@ def flags(offer, cluster_prices):
         if float(price) < mid * 0.5:
             out.append("installment?")
     return out
+
+
+def conflict(offers):
+    sims = set(o.get("sim") for o in offers if o.get("sim") and o.get("sim") != "?")
+    rams = set(o.get("ram") for o in offers if o.get("ram"))
+    return len(sims) > 1 or len(rams) > 1

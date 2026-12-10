@@ -1,12 +1,12 @@
 import sys
 from core import collect
-from flags import flags, label
+from flags import flags, label, conflict
 
 
 def cluster(offers):
     groups = {}
     for o in offers:
-        key = (o.get("model"), o.get("storage"), o.get("ram"), o.get("sim"))
+        key = (o.get("model"), o.get("storage"))
         groups.setdefault(key, []).append(o)
     return groups
 
@@ -17,12 +17,15 @@ def rank(groups):
         priced = [o for o in offers if o.get("price")]
         prices = [float(o["price"]) for o in priced]
         best = min(priced, key=lambda o: float(o["price"])) if priced else None
+        marks = flags(best, prices)
+        if conflict(offers) and "match?" not in marks:
+            marks.append("match?")
         rows.append({
             "key": key,
             "best": best,
             "count": len(offers),
             "unpriced": [o for o in offers if not o.get("price")],
-            "flags": flags(best, prices),
+            "flags": marks,
         })
     rows.sort(key=lambda r: float(r["best"]["price"]) if r["best"] else 9e12)
     return rows
@@ -39,7 +42,7 @@ def main(query, out=None):
         marks = ",".join(r["flags"]) or "none"
         if b:
             print(str(i) + ".", int(float(b["price"])), b.get("currency") or "EGP",
-                  "|", label(r["key"]), "| flags:", marks)
+                  "|", label(r["key"]), "|", b.get("source") or "?", "| flags:", marks)
             print("   ", b["url"])
         else:
             print(str(i) + ".", "no price", "|", label(r["key"]), "| flags:", marks)
